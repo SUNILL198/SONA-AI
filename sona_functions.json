@@ -1,0 +1,186 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "control_device",
+      "description": "Smart home device ko on, off ya adjust karo (light, fan, AC, TV, geyser, curtains, door lock).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "enum": ["light", "fan", "ac", "tv", "geyser", "curtains", "door_lock"]
+          },
+          "room": {
+            "type": "string",
+            "description": "Kamre ka naam, jaise bedroom, hall, kitchen."
+          },
+          "action": {
+            "type": "string",
+            "enum": ["on", "off", "set", "open", "close", "lock", "unlock"]
+          },
+          "value": {
+            "type": "number",
+            "description": "Optional. Temperature, fan speed ya brightness (percent)."
+          }
+        },
+        "required": ["device", "room", "action"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "play_music",
+      "description": "Gaana, artist, mood ya language ke hisaab se music bajao.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "song": { "type": "string", "description": "Gaane ka naam." },
+          "artist": { "type": "string", "description": "Artist ka naam." },
+          "mood": {
+            "type": "string",
+            "description": "Jaise romantic, sad, party, devotional."
+          },
+          "language": {
+            "type": "string",
+            "description": "Jaise Hindi, Punjabi, English."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "music_control",
+      "description": "Chal rahe music ko control karo.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": ["pause", "resume", "next", "previous", "stop", "volume_up", "volume_down", "set_volume"]
+          },
+          "volume": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Sirf set_volume ke liye."
+          }
+        },
+        "required": ["command"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_alarm",
+      "description": "Alarm lagao. Din na bataya ho to agla aane wala samay lo.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "description": "24 ghante ke format mein HH:MM, jaise 06:30."
+          },
+          "date": {
+            "type": "string",
+            "description": "Optional. YYYY-MM-DD."
+          },
+          "repeat_days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+            }
+          },
+          "label": { "type": "string" }
+        },
+        "required": ["time"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_timer",
+      "description": "Countdown timer lagao.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "duration_seconds": {
+            "type": "integer",
+            "description": "Timer kitne seconds ka hai."
+          },
+          "label": { "type": "string" }
+        },
+        "required": ["duration_seconds"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_reminder",
+      "description": "Kisi kaam ya cheez ka reminder lagao.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Kis baare mein yaad dilana hai."
+          },
+          "date": { "type": "string", "description": "YYYY-MM-DD." },
+          "time": { "type": "string", "description": "HH:MM, 24 ghante ka format." },
+          "repeat": {
+            "type": "string",
+            "enum": ["none", "daily", "weekly", "monthly"]
+          }
+        },
+        "required": ["text", "time"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_item",
+      "description": "Alarm, timer ya reminder cancel karo.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item_type": {
+            "type": "string",
+            "enum": ["alarm", "timer", "reminder"]
+          },
+          "item_id": {
+            "type": "string",
+            "description": "Optional. Na ho to sabse naya wala."
+          }
+        },
+        "required": ["item_type"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Kisi shehar ka mausam batao.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string" },
+          "day": {
+            "type": "string",
+            "enum": ["today", "tomorrow"]
+          }
+        },
+        "required": ["city"]
+      }
+    }
+  }
+]
