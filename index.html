@@ -824,7 +824,7 @@
                     <input type="text" id="input-opening-greeting" value="नमस्ते, मैं सोना।" placeholder="नमस्ते, मैं सोना।" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400/50">
                 </div>
                 <select id="voice-select" class="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
-                    <option value="auto">Auto (Sarvam / ElevenLabs / Best Female)</option>
+                    <option value="auto">Auto (APK Audio TTS + Female Voice)</option>
                 </select>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -854,7 +854,7 @@
                     <span id="mode-status-pill" class="text-[10px] text-emerald-400 font-semibold">Offline Smart Ready</span>
                 </div>
                 <div>
-                    <label class="block text-xs text-amber-300 font-semibold mb-1">Groq API Key (Free &amp; Fast Brain + APK Mic)</label>
+                    <label class="block text-xs text-amber-300 font-semibold mb-1">Groq API Key (Free &amp; Fast Brain)</label>
                     <input type="password" id="input-groq-key" placeholder="gsk_..." class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-amber-400/35 text-xs text-white focus:outline-none focus:border-amber-400/60">
                 </div>
                 <div>
@@ -1299,15 +1299,17 @@ async function toggleTorch(forceState) {
     }
 }
 
-// ==================== FEMALE VOICE ENGINE (SARVAM / ELEVENLABS / BROWSER) ====================
+// ==================== FEMALE VOICE ENGINE (SARVAM / ELEVENLABS / APK AUDIO TTS) ====================
 let availableVoices = [];
+let activeTtsAudio = null;
+
 function populateVoices() {
     if (!('speechSynthesis' in window)) return;
     availableVoices = window.speechSynthesis.getVoices();
     const sel = document.getElementById('voice-select');
     if (!sel) return;
     const current = STATE.voiceURI;
-    sel.innerHTML = '<option value="auto">Auto (Sarvam / ElevenLabs / Best Female)</option>';
+    sel.innerHTML = '<option value="auto">Auto (APK Audio TTS + Female Voice)</option>';
     availableVoices.forEach(v => {
         if (/hi|en/i.test(v.lang)) {
             const opt = document.createElement('option');
@@ -1354,10 +1356,94 @@ function setOrbVisualState(mode) {
     }
 }
 
+function stopCurrentAudio() {
+    if (activeTtsAudio) {
+        try {
+            activeTtsAudio.pause();
+            activeTtsAudio.src = '';
+        } catch (e) {}
+        activeTtsAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+}
+
+// Chhote tukdon mein text todna taaki HTML5 Audio TTS har Android APK mein bina ruke chale
+function splitSpeechChunks(text, maxLen = 160) {
+    const parts = text.match(/[^।.!?]+[।.!?]*/g) || [text];
+    const chunks = [];
+    let current = '';
+    for (const p of parts) {
+        const trimmed = p.trim();
+        if (!trimmed) continue;
+        if ((current + ' ' + trimmed).trim().length <= maxLen) {
+            current = (current + ' ' + trimmed).trim();
+        } else {
+            if (current) chunks.push(current);
+            if (trimmed.length > maxLen) {
+                for (let i = 0; i < trimmed.length; i += maxLen) {
+                    chunks.push(trimmed.slice(i, i + maxLen));
+                }
+                current = '';
+            } else {
+                current = trimmed;
+            }
+        }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+}
+
+function playCloudAudioFallback(cleanText) {
+    const isHindi = /[\u0900-\u097F]/.test(cleanText);
+    const tl = isHindi ? 'hi' : 'en';
+    const chunks = splitSpeechChunks(cleanText, 150);
+    let idx = 0;
+
+    function playNextChunk() {
+        if (!STATE.autoSpeak || idx >= chunks.length) {
+            setOrbVisualState('idle');
+            if (STATE.handsFree) setTimeout(() => startListening(), 350);
+            return;
+        }
+        const q = encodeURIComponent(chunks[idx]);
+        idx++;
+        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${tl}&q=${q}`;
+        const audio = new Audio(url);
+        activeTtsAudio = audio;
+        audio.playbackRate = STATE.voiceRate;
+
+        audio.onplay = () => setOrbVisualState('speaking');
+        audio.onended = () => playNextChunk();
+        audio.onerror = () => {
+            // Backup Google client=tw-ob endpoint
+            const backupUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${q}`;
+            const backupAudio = new Audio(backupUrl);
+            activeTtsAudio = backupAudio;
+            backupAudio.playbackRate = STATE.voiceRate;
+            backupAudio.onplay = () => setOrbVisualState('speaking');
+            backupAudio.onended = () => playNextChunk();
+            backupAudio.onerror = () => setOrbVisualState('idle');
+            backupAudio.play().catch(() => setOrbVisualState('idle'));
+        };
+
+        audio.play().catch(() => {
+            setOrbVisualState('idle');
+        });
+    }
+
+    setOrbVisualState('speaking');
+    playNextChunk();
+}
+
 async function speakText(text) {
     if (!STATE.autoSpeak || !text) return;
-    const clean = text.replace(/[*#_`]/g, '').trim();
+    stopCurrentAudio();
+    const clean = text.replace(/[*#_`~]/g, '').trim();
+    if (!clean) return;
 
+    // 1. Sarvam AI Female Voice (Agar Key di gayi hai)
     if (STATE.sarvamKey) {
         try {
             setOrbVisualState('speaking');
@@ -1369,6 +1455,7 @@ async function speakText(text) {
             const data = await res.json();
             if (data.audios && data.audios[0]) {
                 const audio = new Audio('data:audio/wav;base64,' + data.audios[0]);
+                activeTtsAudio = audio;
                 audio.onended = () => { setOrbVisualState('idle'); if (STATE.handsFree) startListening(); };
                 await audio.play();
                 return;
@@ -1376,6 +1463,7 @@ async function speakText(text) {
         } catch (e) { setOrbVisualState('idle'); }
     }
 
+    // 2. ElevenLabs Multilingual Female Voice (Agar Key di gayi hai)
     if (STATE.elevenKey) {
         try {
             setOrbVisualState('speaking');
@@ -1386,6 +1474,7 @@ async function speakText(text) {
             });
             if (res.ok) {
                 const audio = new Audio(URL.createObjectURL(await res.blob()));
+                activeTtsAudio = audio;
                 audio.onended = () => { setOrbVisualState('idle'); if (STATE.handsFree) startListening(); };
                 await audio.play();
                 return;
@@ -1393,8 +1482,15 @@ async function speakText(text) {
         } catch (e) { setOrbVisualState('idle'); }
     }
 
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+    // 3. Android WebView / APK ke liye seedha HTML5 Audio TTS Fallback (100% Reliable in APK)
+    const isAndroidWebView = /wv\)|Version\/[\d.]+.*Chrome/i.test(navigator.userAgent) || !('speechSynthesis' in window) || availableVoices.length === 0;
+    if (isAndroidWebView) {
+        playCloudAudioFallback(clean);
+        return;
+    }
+
+    // 4. Desktop / Mobile Chrome Native SpeechSynthesis
+    try {
         const utter = new SpeechSynthesisUtterance(clean);
         const isHindi = /[\u0900-\u097F]/.test(clean);
         utter.lang = isHindi ? 'hi-IN' : 'en-IN';
@@ -1413,8 +1509,13 @@ async function speakText(text) {
             setOrbVisualState('idle');
             if (STATE.handsFree) setTimeout(() => startListening(), 350);
         };
-        utter.onerror = () => setOrbVisualState('idle');
+        utter.onerror = () => {
+            // Agar browser speechSynthesis fail ho to turant Audio TTS chalayein
+            playCloudAudioFallback(clean);
+        };
         window.speechSynthesis.speak(utter);
+    } catch (e) {
+        playCloudAudioFallback(clean);
     }
 }
 
@@ -1427,18 +1528,16 @@ function toggleAutoSpeak() {
     localStorage.setItem('sona26_autospeak', STATE.autoSpeak);
     const icon = document.getElementById('icon-autospeak');
     if (icon) icon.className = STATE.autoSpeak ? 'ph-fill ph-speaker-high text-base accent-text' : 'ph-fill ph-speaker-slash text-base text-red-400';
-    if (!STATE.autoSpeak && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (!STATE.autoSpeak) {
+        stopCurrentAudio();
+        setOrbVisualState('idle');
+    }
     showToast(STATE.autoSpeak ? 'Voice Output On' : 'Voice Muted');
 }
 
-// ==================== SPEECH RECOGNITION (NATIVE + GROQ WHISPER APK FALLBACK) ====================
+// ==================== SPEECH RECOGNITION (MIC & ORB) ====================
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
-let useWhisperFallback = !SpeechRecognitionAPI;
-let whisperRecorder = null;
-let whisperChunks = [];
-let whisperStream = null;
-let whisperAutoStopTimer = null;
 
 if (SpeechRecognitionAPI) {
     recognition = new SpeechRecognitionAPI();
@@ -1459,126 +1558,37 @@ if (SpeechRecognitionAPI) {
     };
     recognition.onerror = (e) => {
         setOrbVisualState('idle');
-        // Android WebView me agar SpeechRecognition block/fail ho to automatic Groq Whisper par switch karein
-        if (['not-allowed', 'service-not-allowed', 'network', 'audio-capture', 'language-not-supported'].includes(e.error) || /wv/i.test(navigator.userAgent)) {
-            useWhisperFallback = true;
-            startWhisperRecording();
-            return;
+        if (/wv\)/i.test(navigator.userAgent)) {
+            showToast('APK me keyboard ke Mic button se bolein');
+        } else {
+            showToast('Mic: ' + e.error);
         }
-        showToast('Mic: ' + e.error);
     };
     recognition.onend = () => {
         if (!STATE.isSpeaking) setOrbVisualState('idle');
     };
 }
 
-async function startWhisperRecording() {
-    if (!STATE.groqKey) {
-        showToast('APK Mic ke liye Settings me Groq API Key dalein');
-        openModal('settings-modal');
-        return;
-    }
-    try {
-        whisperStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        whisperChunks = [];
-        const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
-        whisperRecorder = mime ? new MediaRecorder(whisperStream, { mimeType: mime }) : new MediaRecorder(whisperStream);
-
-        whisperRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) whisperChunks.push(e.data);
-        };
-
-        whisperRecorder.onstop = async () => {
-            clearTimeout(whisperAutoStopTimer);
-            if (whisperStream) {
-                whisperStream.getTracks().forEach(t => t.stop());
-                whisperStream = null;
-            }
-            setOrbVisualState('idle');
-            const blob = new Blob(whisperChunks, { type: whisperRecorder.mimeType || 'audio/webm' });
-            if (blob.size < 800) return;
-
-            const liveEl = document.getElementById('live-transcript');
-            const islandLabel = document.getElementById('island-status-label');
-            if (liveEl) liveEl.textContent = '"सुन रही हूँ..."';
-            if (islandLabel) islandLabel.textContent = 'Processing Voice...';
-
-            try {
-                const formData = new FormData();
-                formData.append('file', blob, 'voice.webm');
-                formData.append('model', 'whisper-large-v3-turbo');
-                formData.append('language', STATE.recLang.startsWith('hi') ? 'hi' : 'en');
-
-                const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${STATE.groqKey}` },
-                    body: formData
-                });
-                const data = await res.json();
-                if (data.text && data.text.trim()) {
-                    if (liveEl) liveEl.textContent = `"${data.text.trim()}"`;
-                    processUserQuery(data.text.trim());
-                } else {
-                    if (islandLabel) islandLabel.textContent = 'Sona Ready';
-                    showToast('Awaaz saaf nahi sunai di, dobara bolein');
-                }
-            } catch (err) {
-                if (islandLabel) islandLabel.textContent = 'Sona Ready';
-                showToast('Voice network error');
-            }
-        };
-
-        whisperRecorder.start();
-        setOrbVisualState('listening');
-        const liveEl = document.getElementById('live-transcript');
-        if (liveEl) liveEl.textContent = '"Boliye... (Rukne ke liye dobara tap karein)"';
-
-        // 6.5 second baad automatic stop taaki user ko dobara tap na karna pade
-        whisperAutoStopTimer = setTimeout(() => {
-            if (whisperRecorder && whisperRecorder.state === 'recording') {
-                whisperRecorder.stop();
-            }
-        }, 6500);
-    } catch (err) {
-        setOrbVisualState('idle');
-        showToast('Phone Settings me Sona AI ko Mic permission dein');
-    }
-}
-
-function stopWhisperRecording() {
-    clearTimeout(whisperAutoStopTimer);
-    if (whisperRecorder && whisperRecorder.state === 'recording') {
-        whisperRecorder.stop();
-    } else {
-        setOrbVisualState('idle');
-    }
-}
-
 function startListening() {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    // Android WebView (APK) detect hone par seedha Groq Whisper use karein
-    if (useWhisperFallback || /wv\)/i.test(navigator.userAgent)) {
-        useWhisperFallback = true;
-        startWhisperRecording();
+    if (!recognition) {
+        showToast('APK me keyboard ke Mic se bolein');
+        document.getElementById('user-input')?.focus();
         return;
     }
+    stopCurrentAudio();
     recognition.lang = STATE.recLang;
     try {
         recognition.start();
     } catch (e) {
-        useWhisperFallback = true;
-        startWhisperRecording();
+        showToast('APK me keyboard ke Mic se bolein');
+        document.getElementById('user-input')?.focus();
     }
 }
 
 function toggleListening() {
-    if (STATE.isListening) {
-        if (useWhisperFallback) {
-            stopWhisperRecording();
-        } else if (recognition) {
-            try { recognition.stop(); } catch (e) {}
-            setOrbVisualState('idle');
-        }
+    if (STATE.isListening && recognition) {
+        try { recognition.stop(); } catch (e) {}
+        setOrbVisualState('idle');
     } else {
         startListening();
     }
