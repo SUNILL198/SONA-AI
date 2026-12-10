@@ -330,32 +330,14 @@
         }
 
         /* ==================== HOLOGRAPHIC EDGE GLOW ON QUICK APPS BOX ==================== */
-        @property --holo-angle {
-            syntax: '<angle>';
-            initial-value: 0deg;
-            inherits: false;
-        }
-
         .holo-box-wrapper {
             position: relative;
             border-radius: 1.5rem;
             padding: 1.5px;
-            background: conic-gradient(
-                from var(--holo-angle),
-                rgba(245, 158, 11, 0.55),
-                rgba(192, 132, 252, 0.65),
-                rgba(236, 72, 153, 0.45),
-                rgba(253, 224, 71, 0.65),
-                rgba(245, 158, 11, 0.55)
-            );
-            animation: holoSpin 6s linear infinite;
-            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.8), 0 0 20px rgba(192, 132, 252, 0.16);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.6), rgba(192, 132, 252, 0.65), rgba(236, 72, 153, 0.5), rgba(253, 224, 71, 0.65));
+            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.8), 0 0 20px rgba(192, 132, 252, 0.18);
             transition: transform 0.18s ease-out;
             will-change: transform;
-        }
-
-        @keyframes holoSpin {
-            to { --holo-angle: 360deg; }
         }
 
         .holo-box-inner {
@@ -828,4 +810,177 @@
             </button>
 
             <!-- Text Input -->
-            <input type="text" id="user-input" placeholder="Sona se poochein..." autocomplete="off" class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-zinc-400 focus
+            <input type="text" id="user-input" placeholder="Sona se poochein..." autocomplete="off" class="flex-1 min-w-0 bg-transparent text-sm text-white placeholder-zinc-400 focus:outline-none px-1">
+
+            <!-- Send Button -->
+            <button type="submit" title="Send Message" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 active:scale-90 transition">
+                <i class="ph-fill ph-paper-plane-right text-sm accent-text"></i>
+            </button>
+
+            <!-- Hands-Free Loop Toggle -->
+            <button type="button" id="btn-handsfree" onclick="toggleHandsFree()" title="Continuous Hands-Free Mode" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center shrink-0 active:scale-90 transition text-zinc-400">
+                <i class="ph-bold ph-infinity text-base"></i>
+            </button>
+
+            <!-- Primary Tactile Mic Button -->
+            <button type="button" id="btn-mic" onclick="toggleListening()" title="Tap to Speak" class="w-11 h-11 rounded-full accent-bg flex items-center justify-center shadow-lg shrink-0 active:scale-90 transition">
+                <i id="mic-icon" class="ph-fill ph-microphone text-xl"></i>
+            </button>
+        </form>
+    </footer>
+
+    <!-- ==================== COMPLETE FULL-FEATURED SETTINGS MODAL ==================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+        <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0d0d12] border border-white/15 p-5 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-sparkle accent-text text-xl"></i>
+                    <h2 class="font-display text-base font-bold text-white">Sona AI Control Center</h2>
+                </div>
+                <button onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white">
+                    <i class="ph-bold ph-x text-sm"></i>
+                </button>
+            </div>
+
+            <!-- 1. Luxury Skin & Mood Aura -->
+            <div class="space-y-2.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">2026 Luxury Theme &amp; Mood Aura</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="setTheme('royal-gold')" data-theme-btn="royal-gold" class="theme-opt p-2.5 rounded-2xl border border-amber-400/60 bg-amber-500/10 text-xs font-semibold text-amber-300 flex flex-col items-center gap-1.5 bg-white/15">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-200"></span>
+                        Royal Gold
+                    </button>
+                    <button type="button" onclick="setTheme('cyber-rose')" data-theme-btn="cyber-rose" class="theme-opt p-2.5 rounded-2xl border border-white/10 bg-white/5 text-xs font-semibold text-zinc-300 flex flex-col items-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-pink-500 to-purple-400"></span>
+                        Cyber Rose
+                    </button>
+                    <button type="button" onclick="setTheme('emerald-titanium')" data-theme-btn="emerald-titanium" class="theme-opt p-2.5 rounded-2xl border border-white/10 bg-white/5 text-xs font-semibold text-zinc-300 flex flex-col items-center gap-1.5">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-300"></span>
+                        Emerald
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-xs text-zinc-300">Ambient Aura Lighting</span>
+                    <select id="mood-select" onchange="setMoodMode(this.value)" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                        <option value="auto">Auto (Day / Evening / Night)</option>
+                        <option value="morning">Morning Gold Glow</option>
+                        <option value="evening">Evening Rose-Purple</option>
+                        <option value="night">Midnight Royal</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2. Voice, Opening Greeting & Speech Engine -->
+            <div class="space-y-3 pt-2 border-t border-white/10">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Voice &amp; Custom Opening Greeting</label>
+                <div>
+                    <label class="block text-xs text-zinc-300 mb-1">Opening Greeting Dialogue</label>
+                    <input type="text" id="input-opening-greeting" value="नमस्ते, मैं सोना।" placeholder="नमस्ते, मैं सोना।" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400/50">
+                </div>
+                <select id="voice-select" class="w-full px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                    <option value="auto">Auto (Sarvam / ElevenLabs / Best Female)</option>
+                </select>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-xs text-zinc-400 mb-1">
+                            <span>Speed</span>
+                            <span id="rate-val">1x</span>
+                        </div>
+                        <input type="range" id="voice-rate" min="0.7" max="1.4" step="0.05" value="1.0" oninput="document.getElementById('rate-val').textContent = this.value + 'x'" class="w-full accent-amber-400">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-zinc-400 mb-1">
+                            <span>Pitch</span>
+                            <span id="pitch-val">1.08</span>
+                        </div>
+                        <input type="range" id="voice-pitch" min="0.8" max="1.35" step="0.02" value="1.08" oninput="document.getElementById('pitch-val').textContent = this.value" class="w-full accent-amber-400">
+                    </div>
+                </div>
+                <button type="button" onclick="testVoice()" class="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5">
+                    <i class="ph-fill ph-play-circle accent-text text-base"></i>
+                    Test Sona's Voice
+                </button>
+            </div>
+
+            <!-- 3. Cloud AI Brain & Voice API Keys -->
+            <div class="space-y-3 pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">AI Brain &amp; Voice API Keys</label>
+                    <span id="mode-status-pill" class="text-[10px] text-emerald-400 font-semibold">Offline Smart Ready</span>
+                </div>
+                <div>
+                    <label class="block text-xs text-amber-300 font-semibold mb-1">Groq API Key (Free &amp; Fast Brain)</label>
+                    <input type="password" id="input-groq-key" placeholder="gsk_..." class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-amber-400/35 text-xs text-white focus:outline-none focus:border-amber-400/60">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-300 mb-1">OpenAI API Key (Optional)</label>
+                    <input type="password" id="input-openai-key" placeholder="sk-..." class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400/50">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Sarvam AI Voice Key</label>
+                        <input type="password" id="input-sarvam-key" placeholder="Sarvam key..." class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">ElevenLabs Voice Key</label>
+                        <input type="password" id="input-eleven-key" placeholder="ElevenLabs..." class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Animated 'King Queen' Wallpaper, Levitation & Hearts Controls -->
+            <div class="space-y-3 pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Wallpaper &amp; Motion Effects</label>
+                    <button type="button" id="settings-bg-toggle-btn" onclick="toggleWallpaperVisibility()" class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 text-[11px] font-semibold text-purple-200">Visible</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-toggle-levitation" onclick="toggleLevitationMotion()" class="py-2 px-3 rounded-xl bg-purple-500/15 border border-purple-400/30 text-xs font-semibold text-purple-200 flex items-center justify-center gap-1.5"><i class="ph-bold ph-arrows-down-up"></i> Up-Down: ON</button>
+                    <button type="button" id="btn-toggle-hearts" onclick="toggleFloatingHearts()" class="py-2 px-3 rounded-xl bg-pink-500/15 border border-pink-400/30 text-xs font-semibold text-pink-200 flex items-center justify-center gap-1.5"><i class="ph-fill ph-heart"></i> Hearts: ON</button>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs text-zinc-400 mb-1">
+                        <span>Background Brightness</span>
+                        <span id="bg-opacity-val">88%</span>
+                    </div>
+                    <input type="range" id="bg-opacity-slider" min="0.2" max="1" step="0.05" value="0.88" oninput="updateWallpaperOpacity(this.value)" class="w-full accent-purple-400">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <label class="flex-1 py-2.5 px-3 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-dashed border-purple-400/35 text-xs text-center text-purple-200 cursor-pointer">
+                        <i class="ph-bold ph-upload-simple mr-1"></i> Set / Change Photo
+                        <input type="file" id="bg-photo-upload" accept="image/*" class="hidden" onchange="handleBgPhotoUpload(event)">
+                    </label>
+                    <button type="button" onclick="resetBgPhoto()" class="py-2.5 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-zinc-300">
+                        King-Queen Art
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. Custom Orb Avatar Upload -->
+            <div class="space-y-2 pt-2 border-t border-white/10">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Custom Orb Avatar (JPG / PNG / GIF)</label>
+                <div class="flex items-center gap-2">
+                    <label class="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 text-xs text-center text-zinc-300 cursor-pointer">
+                        <i class="ph-bold ph-image mr-1"></i> Upload Orb Avatar
+                        <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                    </label>
+                    <button type="button" onclick="resetAvatar()" class="py-2.5 px-3.5 rounded-xl bg-red-500/15 border border-red-500/25 text-xs font-semibold text-red-300">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- 6. Custom Voice Commands Trainer -->
+            <div class="space-y-2.5 pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Custom Voice Commands Trainer</label>
+                    <span class="text-[10px] text-zinc-400">Local Rules</span>
+                </div>
+                <div class="space-y-2 bg-white/5 p-3 rounded-2xl border border-white/10">
+                    <input type="text" id="cmd-trigger" placeholder="Trigger (e.g., mera naam kya hai)" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none">
+                    <input type="text" id="cmd-response" placeholder="Reply or URL (e.g., Aapka naam King hai!)" class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none">
+                    <button type="button" onclick="addCustomCommand()" class="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-bold text-xs
