@@ -660,7 +660,7 @@
         <div class="text-center mt-0.5 space-y-1 max-w-sm">
             <span id="orb-state-badge" class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bento-glass text-[10px] font-semibold tracking-wide uppercase accent-text">
                 <span class="w-1.5 h-1.5 rounded-full bg-current animate-ping"></span>
-                <span id="orb-state-text">Standby • Tap Orb</span>
+                <span id="orb-state-text">Wake Word Active • Say "Sona"</span>
             </span>
             <h1 id="hero-greeting-title" class="font-display text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow">नमस्ते, मैं <span class="accent-text">सोना</span>।</h1>
             <p class="text-[11px] text-zinc-300/90">बताइए आज मैं आपकी क्या मदद करूँ?</p>
@@ -770,7 +770,7 @@
                 <i class="ph-fill ph-paper-plane-right text-sm accent-text"></i>
             </button>
 
-            <button type="button" id="btn-handsfree" onclick="toggleHandsFree()" title="Continuous Hands-Free Mode" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center shrink-0 active:scale-90 transition text-zinc-400">
+            <button type="button" id="btn-handsfree" onclick="toggleHandsFree()" title="Wake-Word & Continuous Listening" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center shrink-0 active:scale-90 transition accent-text">
                 <i class="ph-bold ph-infinity text-base"></i>
             </button>
 
@@ -949,12 +949,13 @@ const STATE = {
     voiceRate: parseFloat(localStorage.getItem('sona26_rate') || '1.0'),
     voicePitch: parseFloat(localStorage.getItem('sona26_pitch') || '1.08'),
     autoSpeak: localStorage.getItem('sona26_autospeak') !== 'false',
-    handsFree: false,
+    wakeWordOn: localStorage.getItem('sona26_wakeword') !== 'false',
+    awakeForCommand: false,
     recLang: localStorage.getItem('sona26_reclang') || 'hi-IN',
-    groqKey: localStorage.getItem('sona26_groq') || '',
-    openaiKey: localStorage.getItem('sona26_openai') || '',
-    sarvamKey: localStorage.getItem('sona26_sarvam') || '',
-    elevenKey: localStorage.getItem('sona26_eleven') || '',
+    groqKey: (localStorage.getItem('sona26_groq') || '').replace(/\s+/g, ''),
+    openaiKey: (localStorage.getItem('sona26_openai') || '').replace(/\s+/g, ''),
+    sarvamKey: (localStorage.getItem('sona26_sarvam') || '').replace(/\s+/g, ''),
+    elevenKey: (localStorage.getItem('sona26_eleven') || '').replace(/\s+/g, ''),
     bgVisible: localStorage.getItem('sona26_bg_vis') !== 'false',
     bgOpacity: parseFloat(localStorage.getItem('sona26_bg_op') || '0.88'),
     levitationOn: localStorage.getItem('sona26_levitate') !== 'false',
@@ -983,7 +984,7 @@ function showToast(msg) {
     toastTimer = setTimeout(() => {
         banner.classList.remove('opacity-100');
         banner.classList.add('opacity-0');
-    }, 2400);
+    }, 2800);
 }
 
 function openModal(id) {
@@ -1174,7 +1175,6 @@ function applyAvatarState() {
     }
 }
 
-// Ambient Rising Hearts Interval
 setInterval(() => {
     if (!STATE.heartsOn) return;
     const layer = document.getElementById('floating-hearts-layer');
@@ -1249,7 +1249,30 @@ function spawnBurstHearts(x, y) {
     draw();
 })();
 
-// ==================== QUICK APPS & TORCH ====================
+// ==================== ANDROID APP LAUNCHER & TORCH ====================
+function launchExternalApp(appName) {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (appName === 'youtube') {
+        if (isAndroid) {
+            window.location.href = 'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fm.youtube.com;end';
+        } else {
+            window.open('https://m.youtube.com', '_blank');
+        }
+    } else if (appName === 'whatsapp') {
+        if (isAndroid) {
+            window.location.href = 'intent://send#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F;end';
+        } else {
+            window.open('https://wa.me/', '_blank');
+        }
+    } else if (appName === 'instagram') {
+        if (isAndroid) {
+            window.location.href = 'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com;end';
+        } else {
+            window.open('https://www.instagram.com', '_blank');
+        }
+    }
+}
+
 function toggleQuickAppsBox() {
     STATE.quickBoxMinimized = !STATE.quickBoxMinimized;
     const grid = document.getElementById('quick-apps-grid');
@@ -1261,13 +1284,13 @@ function toggleQuickAppsBox() {
 function handleQuickAction(action) {
     if (action === 'youtube') {
         respondAndSpeak('YouTube खोल रही हूँ।');
-        window.open('https://m.youtube.com', '_blank');
+        setTimeout(() => launchExternalApp('youtube'), 450);
     } else if (action === 'whatsapp') {
         respondAndSpeak('WhatsApp खोल रही हूँ।');
-        window.open('https://wa.me/', '_blank');
+        setTimeout(() => launchExternalApp('whatsapp'), 450);
     } else if (action === 'instagram') {
         respondAndSpeak('Instagram खोल रही हूँ।');
-        window.open('https://www.instagram.com', '_blank');
+        setTimeout(() => launchExternalApp('instagram'), 450);
     } else if (action === 'torch') {
         toggleTorch();
     }
@@ -1302,7 +1325,7 @@ async function toggleTorch(forceState) {
     }
 }
 
-// ==================== FEMALE VOICE ENGINE (SARVAM / ELEVENLABS / APK AUDIO TTS) ====================
+// ==================== FEMALE VOICE ENGINE ====================
 let availableVoices = [];
 let activeTtsAudio = null;
 
@@ -1338,10 +1361,11 @@ function setOrbVisualState(mode) {
     if (mode === 'listening') {
         STATE.isListening = true;
         if (island) island.classList.add('island-expanded');
-        if (islandLabel) islandLabel.textContent = 'Listening...';
-        if (badgeText) badgeText.textContent = 'Listening • Speak Now';
-        if (ringBox) ringBox.classList.add('orb-active-fast');
-        if (micBtn) micBtn.classList.add('ring-4', 'ring-red-500/60');
+        if (islandLabel) islandLabel.textContent = STATE.awakeForCommand ? 'Listening Command...' : 'Say "Sona"...';
+        if (badgeText) badgeText.textContent = STATE.awakeForCommand ? 'Listening • Speak Command' : 'Wake Word Active • Say "Sona"';
+        if (ringBox) ringBox.classList.toggle('orb-active-fast', STATE.awakeForCommand);
+        if (micBtn) micBtn.classList.toggle('ring-4', STATE.awakeForCommand);
+        if (micBtn) micBtn.classList.toggle('ring-red-500/60', STATE.awakeForCommand);
     } else if (mode === 'speaking') {
         STATE.isSpeaking = true;
         if (island) island.classList.add('island-expanded');
@@ -1353,7 +1377,7 @@ function setOrbVisualState(mode) {
         STATE.isSpeaking = false;
         if (island) island.classList.remove('island-expanded');
         if (islandLabel) islandLabel.textContent = 'Sona Ready';
-        if (badgeText) badgeText.textContent = 'Standby • Tap Orb';
+        if (badgeText) badgeText.textContent = STATE.wakeWordOn ? 'Wake Word Active • Say "Sona"' : 'Standby • Tap Orb';
         if (ringBox) ringBox.classList.remove('orb-active-fast');
         if (micBtn) micBtn.classList.remove('ring-4', 'ring-red-500/60');
     }
@@ -1369,6 +1393,14 @@ function stopCurrentAudio() {
     }
     if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+}
+
+function onSpeechFinished() {
+    setOrbVisualState('idle');
+    STATE.awakeForCommand = false;
+    if (STATE.wakeWordOn && !document.hidden) {
+        setTimeout(() => startListening(false), 350);
     }
 }
 
@@ -1405,8 +1437,7 @@ function playCloudAudioFallback(cleanText) {
 
     function playNextChunk() {
         if (!STATE.autoSpeak || idx >= chunks.length) {
-            setOrbVisualState('idle');
-            if (STATE.handsFree) setTimeout(() => startListening(), 350);
+            onSpeechFinished();
             return;
         }
         const q = encodeURIComponent(chunks[idx]);
@@ -1425,12 +1456,12 @@ function playCloudAudioFallback(cleanText) {
             backupAudio.playbackRate = STATE.voiceRate;
             backupAudio.onplay = () => setOrbVisualState('speaking');
             backupAudio.onended = () => playNextChunk();
-            backupAudio.onerror = () => setOrbVisualState('idle');
-            backupAudio.play().catch(() => setOrbVisualState('idle'));
+            backupAudio.onerror = () => onSpeechFinished();
+            backupAudio.play().catch(() => onSpeechFinished());
         };
 
         audio.play().catch(() => {
-            setOrbVisualState('idle');
+            onSpeechFinished();
         });
     }
 
@@ -1439,10 +1470,19 @@ function playCloudAudioFallback(cleanText) {
 }
 
 async function speakText(text) {
-    if (!STATE.autoSpeak || !text) return;
+    if (!STATE.autoSpeak || !text) {
+        onSpeechFinished();
+        return;
+    }
     stopCurrentAudio();
+    if (recognition && STATE.isListening) {
+        try { recognition.stop(); } catch (e) {}
+    }
     const clean = text.replace(/[*#_`~]/g, '').trim();
-    if (!clean) return;
+    if (!clean) {
+        onSpeechFinished();
+        return;
+    }
 
     if (STATE.sarvamKey) {
         try {
@@ -1456,11 +1496,11 @@ async function speakText(text) {
             if (data.audios && data.audios[0]) {
                 const audio = new Audio('data:audio/wav;base64,' + data.audios[0]);
                 activeTtsAudio = audio;
-                audio.onended = () => { setOrbVisualState('idle'); if (STATE.handsFree) startListening(); };
+                audio.onended = onSpeechFinished;
                 await audio.play();
                 return;
             }
-        } catch (e) { setOrbVisualState('idle'); }
+        } catch (e) {}
     }
 
     if (STATE.elevenKey) {
@@ -1474,11 +1514,11 @@ async function speakText(text) {
             if (res.ok) {
                 const audio = new Audio(URL.createObjectURL(await res.blob()));
                 activeTtsAudio = audio;
-                audio.onended = () => { setOrbVisualState('idle'); if (STATE.handsFree) startListening(); };
+                audio.onended = onSpeechFinished;
                 await audio.play();
                 return;
             }
-        } catch (e) { setOrbVisualState('idle'); }
+        } catch (e) {}
     }
 
     const isAndroidWebView = /wv\)|Version\/[\d.]+.*Chrome/i.test(navigator.userAgent) || !('speechSynthesis' in window) || availableVoices.length === 0;
@@ -1502,13 +1542,8 @@ async function speakText(text) {
         utter.rate = STATE.voiceRate;
         utter.pitch = STATE.voicePitch;
         utter.onstart = () => setOrbVisualState('speaking');
-        utter.onend = () => {
-            setOrbVisualState('idle');
-            if (STATE.handsFree) setTimeout(() => startListening(), 350);
-        };
-        utter.onerror = () => {
-            playCloudAudioFallback(clean);
-        };
+        utter.onend = onSpeechFinished;
+        utter.onerror = () => playCloudAudioFallback(clean);
         window.speechSynthesis.speak(utter);
     } catch (e) {
         playCloudAudioFallback(clean);
@@ -1531,9 +1566,18 @@ function toggleAutoSpeak() {
     showToast(STATE.autoSpeak ? 'Voice Output On' : 'Voice Muted');
 }
 
-// ==================== SPEECH RECOGNITION (MIC & ORB) ====================
+// ==================== WAKE-WORD ("SONA") + HANDS-FREE SPEECH ENGINE ====================
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
+let wakeRestartTimer = null;
+
+function containsWakeWord(text) {
+    return /(sona|सोना|सुना|shona|शोना)/i.test(text);
+}
+
+function stripWakeWord(text) {
+    return text.replace(/^(hey\s+|hi\s+|ok\s+|ओके\s+|हे\s+)?(sona|सोना|सुना|shona|शोना)[\s,।?!-]*/i, '').trim();
+}
 
 if (SpeechRecognitionAPI) {
     recognition = new SpeechRecognitionAPI();
@@ -1541,52 +1585,86 @@ if (SpeechRecognitionAPI) {
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => setOrbVisualState('listening');
+
     recognition.onresult = (event) => {
         let transcript = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
             transcript += event.results[i][0].transcript;
         }
-        const liveEl = document.getElementById('live-transcript');
-        if (liveEl) liveEl.textContent = `"${transcript}"`;
-        if (event.results[event.results.length - 1].isFinal) {
-            processUserQuery(transcript);
+        const cleanTranscript = transcript.trim();
+        if (!cleanTranscript) return;
+
+        const isFinal = event.results[event.results.length - 1].isFinal;
+        const hasWake = containsWakeWord(cleanTranscript);
+
+        if (STATE.awakeForCommand || hasWake) {
+            if (!STATE.awakeForCommand && hasWake) {
+                STATE.awakeForCommand = true;
+                setOrbVisualState('listening');
+            }
+            const liveEl = document.getElementById('live-transcript');
+            if (liveEl) liveEl.textContent = `"${cleanTranscript}"`;
+
+            if (isFinal) {
+                const commandBody = stripWakeWord(cleanTranscript);
+                if (!commandBody) {
+                    // User ne sirf "Sona" bola -> jag kar jawab de aur agla command sune
+                    STATE.awakeForCommand = true;
+                    respondAndSpeak('जी बोलिए, मैं सुन रही हूँ।');
+                } else {
+                    STATE.awakeForCommand = false;
+                    processUserQuery(commandBody);
+                }
+            }
         }
     };
+
     recognition.onerror = (e) => {
-        setOrbVisualState('idle');
-        if (/wv\)/i.test(navigator.userAgent)) {
-            showToast('APK me keyboard ke Mic button se bolein');
+        STATE.isListening = false;
+        if (e.error === 'not-allowed') {
+            STATE.wakeWordOn = false;
+            setOrbVisualState('idle');
+            showToast('Mic permission allow karein');
+            return;
+        }
+        if (STATE.wakeWordOn && !STATE.isSpeaking && !document.hidden) {
+            clearTimeout(wakeRestartTimer);
+            wakeRestartTimer = setTimeout(() => startListening(false), 650);
         } else {
-            showToast('Mic: ' + e.error);
+            setOrbVisualState('idle');
         }
     };
+
     recognition.onend = () => {
-        if (!STATE.isSpeaking) setOrbVisualState('idle');
+        STATE.isListening = false;
+        if (STATE.wakeWordOn && !STATE.isSpeaking && !document.hidden) {
+            clearTimeout(wakeRestartTimer);
+            wakeRestartTimer = setTimeout(() => startListening(false), 300);
+        } else if (!STATE.isSpeaking) {
+            setOrbVisualState('idle');
+        }
     };
 }
 
-function startListening() {
-    if (!recognition) {
-        showToast('APK me keyboard ke Mic se bolein');
-        document.getElementById('user-input')?.focus();
-        return;
+function startListening(directCommand = true) {
+    if (!recognition || STATE.isSpeaking) return;
+    if (directCommand) {
+        STATE.awakeForCommand = true;
+        stopCurrentAudio();
     }
-    stopCurrentAudio();
     recognition.lang = STATE.recLang;
     try {
         recognition.start();
-    } catch (e) {
-        showToast('APK me keyboard ke Mic se bolein');
-        document.getElementById('user-input')?.focus();
-    }
+    } catch (e) {}
 }
 
 function toggleListening() {
-    if (STATE.isListening && recognition) {
+    if (STATE.isListening && STATE.awakeForCommand && recognition) {
+        STATE.awakeForCommand = false;
         try { recognition.stop(); } catch (e) {}
         setOrbVisualState('idle');
     } else {
-        startListening();
+        startListening(true);
     }
 }
 
@@ -1600,15 +1678,32 @@ function cycleRecognitionLang() {
     localStorage.setItem('sona26_reclang', STATE.recLang);
     document.getElementById('btn-lang-toggle').textContent = STATE.recLang === 'hi-IN' ? 'HI/EN' : 'EN/HI';
     showToast('Mic Language: ' + (STATE.recLang === 'hi-IN' ? 'Hindi + English' : 'English'));
+    if (recognition && STATE.isListening) {
+        try { recognition.stop(); } catch (e) {}
+    }
 }
 
 function toggleHandsFree() {
-    STATE.handsFree = !STATE.handsFree;
+    STATE.wakeWordOn = !STATE.wakeWordOn;
+    localStorage.setItem('sona26_wakeword', STATE.wakeWordOn);
     const btn = document.getElementById('btn-handsfree');
-    if (btn) btn.classList.toggle('accent-text', STATE.handsFree);
-    showToast(STATE.handsFree ? 'Hands-Free Loop ON' : 'Hands-Free Loop OFF');
-    if (STATE.handsFree && !STATE.isListening) startListening();
+    if (btn) btn.classList.toggle('accent-text', STATE.wakeWordOn);
+    showToast(STATE.wakeWordOn ? 'Wake-Word "Sona" ON' : 'Wake-Word OFF');
+    if (STATE.wakeWordOn) {
+        startListening(false);
+    } else if (recognition && STATE.isListening) {
+        STATE.awakeForCommand = false;
+        try { recognition.stop(); } catch (e) {}
+        setOrbVisualState('idle');
+    }
 }
+
+// Screen wapas khulne par wake-word listening apne-aap chalu karein
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && STATE.wakeWordOn && !STATE.isSpeaking && !STATE.isListening) {
+        setTimeout(() => startListening(false), 300);
+    }
+});
 
 // ==================== CHAT DRAWER & SMART BRAIN ====================
 function toggleChatDrawer(force) {
@@ -1672,15 +1767,15 @@ function getOfflineSmartReply(raw) {
     }
 
     if (/(youtube|यूट्यूब)/.test(q)) {
-        setTimeout(() => window.open('https://m.youtube.com', '_blank'), 500);
+        setTimeout(() => launchExternalApp('youtube'), 450);
         return 'YouTube खोल रही हूँ।';
     }
     if (/(whatsapp|व्हाट्सएप)/.test(q)) {
-        setTimeout(() => window.open('https://wa.me/', '_blank'), 500);
+        setTimeout(() => launchExternalApp('whatsapp'), 450);
         return 'WhatsApp खोल रही हूँ।';
     }
     if (/(instagram|इंस्टाग्राम)/.test(q)) {
-        setTimeout(() => window.open('https://www.instagram.com', '_blank'), 500);
+        setTimeout(() => launchExternalApp('instagram'), 450);
         return 'Instagram खोल रही हूँ।';
     }
     if (/(torch|flashlight|टॉर्च|फ्लैशलाइट)/.test(q)) {
@@ -1710,6 +1805,47 @@ function getOfflineSmartReply(raw) {
     return 'मैं अभी ऑफलाइन स्मार्ट मोड में हूँ। आप मुझसे समय, तारीख पूछ सकते हैं या YouTube, WhatsApp, Instagram और Torch चलाने को कह सकते हैं। अनलिमिटेड AI जवाबों के लिए Settings में Groq API Key डालें।';
 }
 
+async function callGroqWithFallback(userText, cleanKey) {
+    const models = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+    let lastError = '';
+
+    for (const modelName of models) {
+        try {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + cleanKey
+                },
+                body: JSON.stringify({
+                    model: modelName,
+                    messages: [
+                        { role: 'system', content: 'You are Sona, a warm, intelligent Hindi/Hinglish personal voice assistant. Keep responses natural, polite, and concise.' },
+                        { role: 'user', content: userText }
+                    ],
+                    max_tokens: 350
+                })
+            });
+
+            const rawBody = await res.text();
+            let data = null;
+            try { data = JSON.parse(rawBody); } catch (parseErr) {}
+
+            if (res.ok && data && data.choices && data.choices[0]) {
+                return { ok: true, reply: data.choices[0].message.content };
+            }
+
+            const apiMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+            lastError = apiMsg;
+            if (res.status === 401) break;
+        } catch (netErr) {
+            lastError = 'Network/Internet Error: ' + (netErr.message || 'Connection blocked');
+        }
+    }
+
+    return { ok: false, error: lastError };
+}
+
 async function processUserQuery(rawText) {
     const text = rawText.trim();
     if (!text) return;
@@ -1725,35 +1861,29 @@ async function processUserQuery(rawText) {
         return;
     }
 
-    if (STATE.groqKey) {
+    const cleanGroq = (STATE.groqKey || '').replace(/\s+/g, '');
+    if (cleanGroq) {
         document.getElementById('island-status-label').textContent = 'Thinking...';
-        try {
-            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${STATE.groqKey}` },
-                body: JSON.stringify({
-                    model: 'llama-3.3-70b-versatile',
-                    messages: [
-                        { role: 'system', content: 'You are Sona, a warm, intelligent Hindi/Hinglish personal voice assistant. Keep responses natural, polite, and concise.' },
-                        { role: 'user', content: text }
-                    ],
-                    max_tokens: 300
-                })
-            });
-            const data = await res.json();
-            if (data.choices && data.choices[0]) {
-                respondAndSpeak(data.choices[0].message.content);
-                return;
-            }
-        } catch (e) {}
+        const result = await callGroqWithFallback(text, cleanGroq);
+        document.getElementById('island-status-label').textContent = 'Sona Ready';
+        if (result.ok) {
+            respondAndSpeak(result.reply);
+            return;
+        } else {
+            const readableErr = `Groq API Error: ${result.error}. कृपया Settings में अपनी API Key या इंटरनेट कनेक्शन जांचें।`;
+            showToast('Groq Error: ' + result.error);
+            respondAndSpeak(readableErr);
+            return;
+        }
     }
 
-    if (STATE.openaiKey) {
+    const cleanOpenAI = (STATE.openaiKey || '').replace(/\s+/g, '');
+    if (cleanOpenAI) {
         document.getElementById('island-status-label').textContent = 'Thinking...';
         try {
             const res = await fetch('https://api.openai.com/v1/chat/completions', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${STATE.openaiKey}` },
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cleanOpenAI}` },
                 body: JSON.stringify({
                     model: 'gpt-4o-mini',
                     messages: [
@@ -1764,11 +1894,14 @@ async function processUserQuery(rawText) {
                 })
             });
             const data = await res.json();
+            document.getElementById('island-status-label').textContent = 'Sona Ready';
             if (data.choices && data.choices[0]) {
                 respondAndSpeak(data.choices[0].message.content);
                 return;
             }
-        } catch (e) {}
+        } catch (e) {
+            document.getElementById('island-status-label').textContent = 'Sona Ready';
+        }
     }
 
     const fallback = getOfflineSmartReply(text);
@@ -1839,10 +1972,10 @@ function saveAllSettings() {
     STATE.voiceURI = document.getElementById('voice-select').value;
     STATE.voiceRate = parseFloat(document.getElementById('voice-rate').value);
     STATE.voicePitch = parseFloat(document.getElementById('voice-pitch').value);
-    STATE.groqKey = document.getElementById('input-groq-key').value.trim();
-    STATE.openaiKey = document.getElementById('input-openai-key').value.trim();
-    STATE.sarvamKey = document.getElementById('input-sarvam-key').value.trim();
-    STATE.elevenKey = document.getElementById('input-eleven-key').value.trim();
+    STATE.groqKey = document.getElementById('input-groq-key').value.replace(/\s+/g, '');
+    STATE.openaiKey = document.getElementById('input-openai-key').value.replace(/\s+/g, '');
+    STATE.sarvamKey = document.getElementById('input-sarvam-key').value.replace(/\s+/g, '');
+    STATE.elevenKey = document.getElementById('input-eleven-key').value.replace(/\s+/g, '');
 
     localStorage.setItem('sona26_greeting', STATE.openingGreeting);
     localStorage.setItem('sona26_voice', STATE.voiceURI);
@@ -1866,9 +1999,14 @@ window.addEventListener('DOMContentLoaded', () => {
     applyWallpaperState();
     applyAvatarState();
     renderChatFeed();
+    const hfBtn = document.getElementById('btn-handsfree');
+    if (hfBtn) hfBtn.classList.toggle('accent-text', STATE.wakeWordOn);
     document.getElementById('live-transcript').textContent = `"${STATE.openingGreeting}"`;
     if (STATE.chatHistory.length === 0) {
         appendChatMessage('sona', STATE.openingGreeting + ' बताइए आज मैं आपकी क्या मदद करूँ?');
+    }
+    if (STATE.wakeWordOn) {
+        setTimeout(() => startListening(false), 500);
     }
 });
 </script>
