@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.sunill198.twa",
+        "sha256_cert_fingerprints": ["D2:8A:0B:A9:DC:17:E9:4E:48:E7:C4:04:93:99:F2:B4:E1:30:95:B9:A9:4F:B8:DC:B3:91:BC:8A:9A:6C:BF:1F"]
+      }
+    }]
