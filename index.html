@@ -3,6 +3,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sona AI • 2026 Flagship Personal Voice Assistant</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#050508">
+    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Plus Jakarta Sans, Space Grotesk & Noto Sans Devanagari -->
@@ -1369,7 +1372,6 @@ function stopCurrentAudio() {
     }
 }
 
-// Chhote tukdon mein text todna taaki HTML5 Audio TTS har Android APK mein bina ruke chale
 function splitSpeechChunks(text, maxLen = 160) {
     const parts = text.match(/[^।.!?]+[।.!?]*/g) || [text];
     const chunks = [];
@@ -1417,7 +1419,6 @@ function playCloudAudioFallback(cleanText) {
         audio.onplay = () => setOrbVisualState('speaking');
         audio.onended = () => playNextChunk();
         audio.onerror = () => {
-            // Backup Google client=tw-ob endpoint
             const backupUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${q}`;
             const backupAudio = new Audio(backupUrl);
             activeTtsAudio = backupAudio;
@@ -1443,7 +1444,6 @@ async function speakText(text) {
     const clean = text.replace(/[*#_`~]/g, '').trim();
     if (!clean) return;
 
-    // 1. Sarvam AI Female Voice (Agar Key di gayi hai)
     if (STATE.sarvamKey) {
         try {
             setOrbVisualState('speaking');
@@ -1463,7 +1463,6 @@ async function speakText(text) {
         } catch (e) { setOrbVisualState('idle'); }
     }
 
-    // 2. ElevenLabs Multilingual Female Voice (Agar Key di gayi hai)
     if (STATE.elevenKey) {
         try {
             setOrbVisualState('speaking');
@@ -1482,14 +1481,12 @@ async function speakText(text) {
         } catch (e) { setOrbVisualState('idle'); }
     }
 
-    // 3. Android WebView / APK ke liye seedha HTML5 Audio TTS Fallback (100% Reliable in APK)
     const isAndroidWebView = /wv\)|Version\/[\d.]+.*Chrome/i.test(navigator.userAgent) || !('speechSynthesis' in window) || availableVoices.length === 0;
     if (isAndroidWebView) {
         playCloudAudioFallback(clean);
         return;
     }
 
-    // 4. Desktop / Mobile Chrome Native SpeechSynthesis
     try {
         const utter = new SpeechSynthesisUtterance(clean);
         const isHindi = /[\u0900-\u097F]/.test(clean);
@@ -1510,7 +1507,6 @@ async function speakText(text) {
             if (STATE.handsFree) setTimeout(() => startListening(), 350);
         };
         utter.onerror = () => {
-            // Agar browser speechSynthesis fail ho to turant Audio TTS chalayein
             playCloudAudioFallback(clean);
         };
         window.speechSynthesis.speak(utter);
@@ -1665,7 +1661,6 @@ function respondAndSpeak(reply) {
 function getOfflineSmartReply(raw) {
     const q = raw.toLowerCase().trim();
 
-    // 1. Custom Commands First
     for (const cmd of STATE.customCommands) {
         if (q.includes(cmd.trigger.toLowerCase())) {
             if (/^https?:\/\//i.test(cmd.response)) {
@@ -1676,7 +1671,6 @@ function getOfflineSmartReply(raw) {
         }
     }
 
-    // 2. App Launchers & Torch
     if (/(youtube|यूट्यूब)/.test(q)) {
         setTimeout(() => window.open('https://m.youtube.com', '_blank'), 500);
         return 'YouTube खोल रही हूँ।';
@@ -1695,7 +1689,6 @@ function getOfflineSmartReply(raw) {
         return null;
     }
 
-    // 3. Time, Date, Battery & Greetings
     if (/(time|samay|समय|बजे)/.test(q)) {
         const t = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
         return `अभी ${t} बज रहे हैं।`;
@@ -1732,7 +1725,6 @@ async function processUserQuery(rawText) {
         return;
     }
 
-    // Groq API Brain
     if (STATE.groqKey) {
         document.getElementById('island-status-label').textContent = 'Thinking...';
         try {
@@ -1756,7 +1748,6 @@ async function processUserQuery(rawText) {
         } catch (e) {}
     }
 
-    // OpenAI API Brain
     if (STATE.openaiKey) {
         document.getElementById('island-status-label').textContent = 'Thinking...';
         try {
