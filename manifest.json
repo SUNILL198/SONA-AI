@@ -1,0 +1,19 @@
+{
+  "name": "Sona AI",
+  "short_name": "Sona AI",
+  "description": "Sona AI Personal Voice Assistant",
+  "start_url": "/SONA-AI/index.html",
+  "scope": "/SONA-AI/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050508",
+  "theme_color": "#050508",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
